@@ -56,3 +56,23 @@ Rejected: TODO.
 
 Checked by: I opened /rooms/B-204 and a wrong URL (/abc) by hand
 to check the param route and the 404 page.
+
+## 2026-12-10 - Week 7 NestJS backend implementation
+
+Tool: GitHub Copilot using Copilot SDK in VS Code
+
+Asked: Implement the backend portion of M2 according to the course
+API-contract checklist, and compare it with the provided requirements.
+
+Kept: docs/api-contract.md, in-memory NestJS modules for Room, Rental,
+Invoice, and Issue, DTO validation, CRUD-style endpoints, and the HTTP
+request examples in backend/src/request.http.
+
+Rejected: The database and Prisma implementation is deferred because
+the screenshot requested the Week 7 in-memory NestJS task. Authentication,
+JWT protection, and ownership enforcement are also deferred until the
+later week specified in the project contract.
+
+Checked by: I ran the frontend and backend builds, ran the backend unit
+tests, and started the built backend. I verified GET /rooms and successful
+POST requests for rentals, invoices, and issues.
