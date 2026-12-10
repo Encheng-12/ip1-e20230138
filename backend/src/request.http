@@ -1,0 +1,76 @@
+@base = http://localhost:3000
+
+### List rooms
+GET {{base}}/rooms
+
+### List rooms, invalid: min greater than max (400)
+GET {{base}}/rooms?minPrice=300&maxPrice=100
+
+### Get one room
+GET {{base}}/rooms/1
+
+### Get one room, invalid: unknown id (404)
+GET {{base}}/rooms/999
+
+### Create room (201)
+POST {{base}}/rooms
+Content-Type: application/json
+
+{ "title": "Room A-101", "address": "5 Street 63, Phnom Penh", "monthlyPrice": 150 }
+
+### Create room, invalid: price 0 and short title (400)
+POST {{base}}/rooms
+Content-Type: application/json
+
+{ "title": "A", "address": "5 Street 63", "monthlyPrice": 0 }
+
+### Update room (200)
+PATCH {{base}}/rooms/2
+Content-Type: application/json
+
+{ "monthlyPrice": 190 }
+
+### Update room, invalid: negative price (400)
+PATCH {{base}}/rooms/2
+Content-Type: application/json
+
+{ "monthlyPrice": -5 }
+
+### Delete room (204)
+DELETE {{base}}/rooms/2
+
+### Delete room, invalid: unknown id (404)
+DELETE {{base}}/rooms/999
+
+### Create rental
+POST {{base}}/rentals
+Content-Type: application/json
+
+{ "roomId": 2 }
+
+### List rentals
+GET {{base}}/rentals
+
+### Approve rental
+PATCH {{base}}/rentals/1
+Content-Type: application/json
+
+{ "status": "APPROVED" }
+
+### Create invoice
+POST {{base}}/invoices
+Content-Type: application/json
+
+{ "rentalId": 1, "month": "2026-12", "rent": 200, "utilities": 25 }
+
+### List invoices
+GET {{base}}/invoices
+
+### Report issue
+POST {{base}}/issues
+Content-Type: application/json
+
+{ "roomId": 2, "title": "Broken faucet", "category": "PLUMBING", "description": "The faucet in the bathroom is leaking." }
+
+### List issues
+GET {{base}}/issues

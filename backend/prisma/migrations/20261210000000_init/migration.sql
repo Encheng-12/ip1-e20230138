@@ -1,0 +1,66 @@
+CREATE TYPE "UserRole" AS ENUM ('TENANT', 'LANDLORD');
+CREATE TYPE "RentalStatus" AS ENUM ('PENDING', 'APPROVED', 'REJECTED');
+CREATE TYPE "InvoiceStatus" AS ENUM ('UNPAID', 'PAID', 'OVERDUE');
+CREATE TYPE "IssueCategory" AS ENUM ('PLUMBING', 'ELECTRICAL', 'FURNITURE', 'OTHER');
+CREATE TYPE "IssueStatus" AS ENUM ('OPEN', 'IN_PROGRESS', 'RESOLVED');
+
+CREATE TABLE "User" (
+    "id" SERIAL PRIMARY KEY,
+    "name" TEXT NOT NULL,
+    "email" TEXT NOT NULL,
+    "password" TEXT NOT NULL,
+    "role" "UserRole" NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
+
+CREATE TABLE "Room" (
+    "id" SERIAL PRIMARY KEY,
+    "title" TEXT NOT NULL,
+    "address" TEXT NOT NULL,
+    "monthlyPrice" DOUBLE PRECISION NOT NULL,
+    "isAvailable" BOOLEAN NOT NULL DEFAULT true,
+    "landlordId" INTEGER NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL
+);
+
+CREATE TABLE "Rental" (
+    "id" SERIAL PRIMARY KEY,
+    "roomId" INTEGER NOT NULL,
+    "tenantId" INTEGER NOT NULL,
+    "status" "RentalStatus" NOT NULL DEFAULT 'PENDING',
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL
+);
+
+CREATE TABLE "Invoice" (
+    "id" SERIAL PRIMARY KEY,
+    "rentalId" INTEGER NOT NULL,
+    "month" TEXT NOT NULL,
+    "rent" DOUBLE PRECISION NOT NULL,
+    "utilities" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "status" "InvoiceStatus" NOT NULL DEFAULT 'UNPAID',
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL
+);
+CREATE UNIQUE INDEX "Invoice_rentalId_month_key" ON "Invoice"("rentalId", "month");
+
+CREATE TABLE "Issue" (
+    "id" SERIAL PRIMARY KEY,
+    "roomId" INTEGER NOT NULL,
+    "tenantId" INTEGER NOT NULL,
+    "title" TEXT NOT NULL,
+    "category" "IssueCategory" NOT NULL,
+    "description" TEXT NOT NULL,
+    "status" "IssueStatus" NOT NULL DEFAULT 'OPEN',
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL
+);
+
+ALTER TABLE "Room" ADD CONSTRAINT "Room_landlordId_fkey" FOREIGN KEY ("landlordId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Rental" ADD CONSTRAINT "Rental_roomId_fkey" FOREIGN KEY ("roomId") REFERENCES "Room"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Rental" ADD CONSTRAINT "Rental_tenantId_fkey" FOREIGN KEY ("tenantId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Invoice" ADD CONSTRAINT "Invoice_rentalId_fkey" FOREIGN KEY ("rentalId") REFERENCES "Rental"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Issue" ADD CONSTRAINT "Issue_roomId_fkey" FOREIGN KEY ("roomId") REFERENCES "Room"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Issue" ADD CONSTRAINT "Issue_tenantId_fkey" FOREIGN KEY ("tenantId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
