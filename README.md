@@ -49,7 +49,13 @@ rental-room/
 
 ## 6. Installation and Setup
 
-Setup instructions will be completed after the frontend, backend, and database have been configured.
+1. Install and start Docker Desktop, then start PostgreSQL with `docker compose up -d` from `backend/`. Compose uses host port `5433` to avoid conflicting with a local PostgreSQL server on `5432`.
+2. Copy `backend/.env.example` to `backend/.env` and set a private `JWT_SECRET`. If `backend/.env` already exists, update its `DATABASE_URL` port to `5433` rather than overwriting the file.
+3. From `backend/`, run `npm install`, `npm run prisma:generate`, `npm run prisma:migrate`, and `npm run db:seed`.
+4. Start the API with `npm run start:dev` from `backend/` (default: `http://localhost:3000`).
+5. From `frontend/`, run `npm install` and `npm run dev`. The frontend connects to `http://localhost:3000` by default; set `VITE_API_URL` to override it.
+
+The seed creates demo accounts: `landlord@example.com` and `tenant@example.com`, both with password `password123`.
 
 ## 7. Environment Variables
 

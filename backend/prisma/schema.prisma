@@ -1,0 +1,104 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  TENANT
+  LANDLORD
+}
+
+enum RentalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum InvoiceStatus {
+  UNPAID
+  PAID
+  OVERDUE
+}
+
+enum IssueCategory {
+  PLUMBING
+  ELECTRICAL
+  FURNITURE
+  OTHER
+}
+
+enum IssueStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  role      UserRole
+  rooms     Room[]
+  rentals   Rental[]
+  issues    Issue[]
+  createdAt DateTime @default(now())
+}
+
+model Room {
+  id           Int      @id @default(autoincrement())
+  title        String
+  address      String
+  monthlyPrice Float
+  isAvailable  Boolean  @default(true)
+  landlordId   Int
+  landlord     User     @relation(fields: [landlordId], references: [id])
+  rentals      Rental[]
+  issues       Issue[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Rental {
+  id        Int          @id @default(autoincrement())
+  roomId    Int
+  tenantId  Int
+  status    RentalStatus @default(PENDING)
+  room      Room         @relation(fields: [roomId], references: [id])
+  tenant    User         @relation(fields: [tenantId], references: [id])
+  invoices  Invoice[]
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+}
+
+model Invoice {
+  id        Int           @id @default(autoincrement())
+  rentalId  Int
+  month     String
+  rent      Float
+  utilities Float         @default(0)
+  status    InvoiceStatus @default(UNPAID)
+  rental    Rental        @relation(fields: [rentalId], references: [id])
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@unique([rentalId, month])
+}
+
+model Issue {
+  id          Int           @id @default(autoincrement())
+  roomId      Int
+  tenantId    Int
+  title       String
+  category    IssueCategory
+  description String
+  status      IssueStatus   @default(OPEN)
+  room        Room          @relation(fields: [roomId], references: [id])
+  tenant      User          @relation(fields: [tenantId], references: [id])
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
