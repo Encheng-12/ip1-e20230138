@@ -9,39 +9,28 @@
       <label for="password">Password</label>
       <input id="password" v-model="password" type="password" required />
 
-      <fieldset class="role-picker">
-        <legend>Sign in as</legend>
-        <label>
-          <input v-model="role" type="radio" value="TENANT" />
-          Tenant
-        </label>
-        <label>
-          <input v-model="role" type="radio" value="LANDLORD" />
-          Landlord
-        </label>
-      </fieldset>
-
       <p v-if="error" class="login-error" role="alert">{{ error }}</p>
-      <button class="btn" type="submit" style="width:100%">Sign in</button>
+      <button class="btn" type="submit" style="width:100%" :disabled="loading">
+        {{ loading ? 'Signing in…' : 'Sign in' }}
+      </button>
     </form>
   </main>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue'
-
-type Role = 'TENANT' | 'LANDLORD'
+import { api, type User } from '../api'
 
 const emit = defineEmits<{
-  login: [role: Role]
+  login: [session: { accessToken: string; user: User }]
 }>()
 
 const email = ref('')
 const password = ref('')
-const role = ref<Role>('TENANT')
 const error = ref('')
+const loading = ref(false)
 
-function submit() {
+async function submit() {
   if (!email.value.trim()) {
     error.value = 'Email is required'
     return
@@ -50,7 +39,14 @@ function submit() {
     error.value = 'Password is required'
     return
   }
+  loading.value = true
   error.value = ''
-  emit('login', role.value)
+  try {
+    emit('login', await api.signIn(email.value.trim(), password.value))
+  } catch (reason) {
+    error.value = reason instanceof Error ? reason.message : 'Unable to sign in'
+  } finally {
+    loading.value = false
+  }
 }
 </script>

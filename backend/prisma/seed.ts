@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import { PrismaClient, UserRole } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 
@@ -15,7 +16,7 @@ async function main() {
     },
   });
 
-  await prisma.user.upsert({
+  const tenant = await prisma.user.upsert({
     where: { email: 'tenant@example.com' },
     update: {},
     create: {
@@ -28,7 +29,7 @@ async function main() {
 
   await prisma.room.upsert({
     where: { id: 1 },
-    update: {},
+    update: { isAvailable: false },
     create: {
       id: 1,
       title: 'Room B-204',
@@ -41,7 +42,7 @@ async function main() {
 
   await prisma.room.upsert({
     where: { id: 2 },
-    update: {},
+    update: { isAvailable: true },
     create: {
       id: 2,
       title: 'Room C-101',
@@ -51,6 +52,38 @@ async function main() {
       landlordId: landlord.id,
     },
   });
+
+  const existingRental = await prisma.rental.findFirst({
+    where: { roomId: 1, tenantId: tenant.id },
+  });
+  const rental = existingRental
+    ? await prisma.rental.update({
+        where: { id: existingRental.id },
+        data: { status: 'APPROVED' },
+      })
+    : await prisma.rental.create({
+        data: { roomId: 1, tenantId: tenant.id, status: 'APPROVED' },
+      });
+
+  const month = new Date().toISOString().slice(0, 7);
+  await prisma.invoice.upsert({
+    where: { rentalId_month: { rentalId: rental.id, month } },
+    update: {},
+    create: {
+      rentalId: rental.id,
+      month,
+      rent: 180,
+      utilities: 35,
+    },
+  });
+
+  await prisma.$queryRaw`
+    SELECT setval(
+      pg_get_serial_sequence('"Room"', 'id'),
+      COALESCE(MAX(id), 1)
+    )
+    FROM "Room"
+  `;
 }
 
 main()

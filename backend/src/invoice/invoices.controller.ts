@@ -1,45 +1,118 @@
-import { Body, ConflictException, Controller, Delete, Get, HttpCode, NotFoundException, Param, ParseIntPipe, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  ConflictException,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  NotFoundException,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import { Prisma, UserRole } from '@prisma/client';
+import { CurrentUser, Roles } from '../auth/auth.decorator';
+import type { AuthenticatedUser } from '../auth/auth.decorator';
+import { JwtAuthGuard, RolesGuard } from '../auth/auth.guard';
+import { PrismaService } from '../prisma/prisma.service';
 import { CreateInvoiceDto } from './dto/create-invoice.dto';
 import { UpdateInvoiceDto } from './dto/update-invoice.dto';
 
 @Controller('invoices')
+@UseGuards(JwtAuthGuard, RolesGuard)
 export class InvoicesController {
-  private invoices: Array<{ id: number; rentalId: number; month: string; rent: number; utilities: number; status: 'UNPAID' | 'PAID' | 'OVERDUE' }> = [];
-  private nextId = 1;
+  constructor(private readonly prisma: PrismaService) {}
 
   @Get()
-  findAll() {
-    return this.invoices;
+  @Roles(UserRole.TENANT, UserRole.LANDLORD)
+  findAll(@CurrentUser() user: AuthenticatedUser) {
+    const where: Prisma.InvoiceWhereInput =
+      user.role === UserRole.TENANT
+        ? { rental: { tenantId: user.sub } }
+        : { rental: { room: { landlordId: user.sub } } };
+    return this.prisma.invoice.findMany({
+      where,
+      include: {
+        rental: {
+          include: {
+            room: true,
+            tenant: { select: { id: true, name: true, email: true, role: true } },
+          },
+        },
+      },
+      orderBy: [{ month: 'desc' }, { id: 'desc' }],
+    });
   }
 
   @Post()
-  create(@Body() dto: CreateInvoiceDto) {
-    if (this.invoices.some((item) => item.rentalId === dto.rentalId && item.month === dto.month)) {
-      throw new ConflictException('Invoice already exists for this rental and month');
+  @Roles(UserRole.LANDLORD)
+  async create(@Body() dto: CreateInvoiceDto, @CurrentUser() user: AuthenticatedUser) {
+    const rental = await this.prisma.rental.findFirst({
+      where: {
+        id: dto.rentalId,
+        status: 'APPROVED',
+        room: { landlordId: user.sub },
+      },
+    });
+    if (!rental) throw new NotFoundException(`Approved rental ${dto.rentalId} not found`);
+    try {
+      return await this.prisma.invoice.create({
+        data: {
+          rentalId: dto.rentalId,
+          month: dto.month,
+          rent: dto.rent,
+          utilities: dto.utilities ?? 0,
+        },
+        include: { rental: { include: { room: true } } },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new ConflictException('Invoice already exists for this rental and month');
+      }
+      throw error;
     }
-    const invoice = { id: this.nextId++, rentalId: dto.rentalId, month: dto.month, rent: dto.rent, utilities: dto.utilities ?? 0, status: 'UNPAID' as const };
-    this.invoices.push(invoice);
-    return invoice;
   }
 
   @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
-    const invoice = this.invoices.find((item) => item.id === id);
+  @Roles(UserRole.TENANT, UserRole.LANDLORD)
+  async findOne(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: AuthenticatedUser) {
+    const invoice = await this.prisma.invoice.findFirst({
+      where:
+        user.role === UserRole.TENANT
+          ? { id, rental: { tenantId: user.sub } }
+          : { id, rental: { room: { landlordId: user.sub } } },
+      include: { rental: { include: { room: true } } },
+    });
     if (!invoice) throw new NotFoundException(`Invoice ${id} not found`);
     return invoice;
   }
 
   @Patch(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateInvoiceDto) {
-    const invoice = this.findOne(id);
-    invoice.status = dto.status;
-    return invoice;
+  @Roles(UserRole.LANDLORD)
+  async update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateInvoiceDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    await this.findOwned(id, user.sub);
+    return this.prisma.invoice.update({ where: { id }, data: { status: dto.status } });
   }
 
   @Delete(':id')
   @HttpCode(204)
-  remove(@Param('id', ParseIntPipe) id: number): void {
-    const invoice = this.findOne(id);
-    this.invoices = this.invoices.filter((item) => item.id !== invoice.id);
+  @Roles(UserRole.LANDLORD)
+  async remove(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: AuthenticatedUser) {
+    await this.findOwned(id, user.sub);
+    await this.prisma.invoice.delete({ where: { id } });
+  }
+
+  private async findOwned(id: number, landlordId: number) {
+    const invoice = await this.prisma.invoice.findFirst({
+      where: { id, rental: { room: { landlordId } } },
+    });
+    if (!invoice) throw new NotFoundException(`Invoice ${id} not found`);
+    return invoice;
   }
 }

@@ -6,11 +6,15 @@ import { RoomsModule } from './room/rooms.module';
 import { RentalsModule } from './rental/rentals.module';
 import { InvoicesModule } from './invoice/invoices.module';
 import { IssuesModule } from './issue/issues.module';
+import { AuthModule } from './auth/auth.module';
+import { PrismaModule } from './prisma/prisma.module';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 @Module({
   imports: [
+    PrismaModule,
+    AuthModule,
     RoomsModule,
     RentalsModule,
     InvoicesModule,

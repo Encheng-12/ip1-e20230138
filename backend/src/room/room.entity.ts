@@ -4,5 +4,5 @@ export interface Room {
   address: string;
   monthlyPrice: number;
   isAvailable: boolean;
-  landlordId: number; // fixed to 1 until login exists (week 8)
+  landlordId: number;
 }

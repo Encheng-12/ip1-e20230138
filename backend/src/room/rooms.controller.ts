@@ -1,7 +1,11 @@
 import {
-  BadRequestException, Body, Controller, Delete, Get, HttpCode,
-  Param, ParseIntPipe, Patch, Post, Query,
+  BadRequestException, Body, Controller, Delete, Get, HttpCode, Param,
+  ParseIntPipe, Patch, Post, Query, UseGuards,
 } from '@nestjs/common';
+import { UserRole } from '@prisma/client';
+import { CurrentUser, Roles } from '../auth/auth.decorator';
+import type { AuthenticatedUser } from '../auth/auth.decorator';
+import { JwtAuthGuard, RolesGuard } from '../auth/auth.guard';
 import { CreateRoomDto } from './dto/create-room.dto';
 import { UpdateRoomDto } from './dto/update-room.dto';
 import { RoomsService } from './rooms.service';
@@ -37,18 +41,28 @@ export class RoomsController {
   }
 
   @Post() // 201 by default
-  create(@Body() dto: CreateRoomDto) {
-    return this.roomsService.create(dto);
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.LANDLORD)
+  create(@Body() dto: CreateRoomDto, @CurrentUser() user: AuthenticatedUser) {
+    return this.roomsService.create(dto, user.sub);
   }
 
   @Patch(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateRoomDto) {
-    return this.roomsService.update(id, dto);
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.LANDLORD)
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateRoomDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.roomsService.update(id, dto, user.sub);
   }
 
   @Delete(':id')
   @HttpCode(204)
-  remove(@Param('id', ParseIntPipe) id: number) {
-    this.roomsService.remove(id);
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.LANDLORD)
+  remove(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: AuthenticatedUser) {
+    return this.roomsService.remove(id, user.sub);
   }
 }

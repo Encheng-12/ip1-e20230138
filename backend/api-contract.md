@@ -1,6 +1,7 @@
 # API contract
 
-Base URL: `http://localhost:3000`. All bodies are JSON. Based on docs/SPEC.md.
+Base URL: `http://localhost:3000`. All bodies are JSON. Protected endpoints require
+`Authorization: Bearer <accessToken>`. Set `JWT_SECRET` in the backend environment.
 
 ## 1. Resources
 
@@ -57,7 +58,7 @@ Base URL: `http://localhost:3000`. All bodies are JSON. Based on docs/SPEC.md.
 | Method | Path | Body or query | Success | Errors |
 |---|---|---|---|---|
 | POST | /auth/register | name, email, password, role | 201 | 400, 409 email used |
-| POST | /auth/login | email, password | 200 token | 400, 401 |
+| POST | /auth/login | email, password | 200 `{ accessToken, user }` | 400, 401 |
 | GET | /rooms | query: minPrice, maxPrice, available | 200 | 400 |
 | GET | /rooms/:id | none | 200 | 404 |
 | POST | /rooms | title, address, monthlyPrice, isAvailable? | 201 | 400, 401, 403 |
