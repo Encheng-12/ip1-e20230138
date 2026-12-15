@@ -6,7 +6,9 @@ import InvoicesPage from './page/InvoicesPage.vue'
 import ReportIssuePage from './page/ReportIssuePage.vue'
 import LandlordDashboardPage from './page/LandlordDashboardPage.vue'
 
-// Temporary screen switcher for Check 1. Replaced by Vue Router in Check 2.
+type Role = 'TENANT' | 'LANDLORD'
+type Key = 'login' | 'room' | 'invoices' | 'issue' | 'landlord'
+
 const screens = {
   login: { label: 'Login', icon: '⏻', comp: LoginPage },
   room: { label: 'My room', icon: '⌂', comp: MyRoomPage },
@@ -14,31 +16,45 @@ const screens = {
   issue: { label: 'Report issue', icon: '✎', comp: ReportIssuePage },
   landlord: { label: 'Dashboard', icon: '▦', comp: LandlordDashboardPage },
 } as const
-type Key = keyof typeof screens
+
 const current = ref<Key>('login')
+const role = ref<Role | null>(null)
 const tenantKeys: Key[] = ['room', 'invoices', 'issue']
 const landlordKeys: Key[] = ['landlord']
 const view = computed(() => screens[current.value].comp)
+
+function login(selectedRole: Role) {
+  role.value = selectedRole
+  current.value = selectedRole === 'LANDLORD' ? 'landlord' : 'room'
+}
+
+function signOut() {
+  role.value = null
+  current.value = 'login'
+}
 </script>
 
 <template>
   <div v-if="current === 'login'" class="login-bg">
-    <LoginPage />
-    <button class="btn ghost" style="position:fixed;bottom:1rem;right:1rem" @click="current = 'room'">Preview app</button>
+    <LoginPage @login="login" />
   </div>
   <div v-else class="shell">
     <aside class="sidebar">
       <div class="logo">Room<span>Rent</span></div>
-      <div class="side-title">Tenant</div>
-      <button v-for="k in tenantKeys" :key="k" class="side-btn" :class="{ active: k === current }" @click="current = k">
-        <i>{{ screens[k].icon }}</i>{{ screens[k].label }}
-      </button>
-      <div class="side-title">Landlord</div>
-      <button v-for="k in landlordKeys" :key="k" class="side-btn" :class="{ active: k === current }" @click="current = k">
-        <i>{{ screens[k].icon }}</i>{{ screens[k].label }}
-      </button>
+      <template v-if="role === 'TENANT'">
+        <div class="side-title">Tenant</div>
+        <button v-for="k in tenantKeys" :key="k" class="side-btn" :class="{ active: k === current }" @click="current = k">
+          <i>{{ screens[k].icon }}</i>{{ screens[k].label }}
+        </button>
+      </template>
+      <template v-else-if="role === 'LANDLORD'">
+        <div class="side-title">Landlord</div>
+        <button v-for="k in landlordKeys" :key="k" class="side-btn" :class="{ active: k === current }" @click="current = k">
+          <i>{{ screens[k].icon }}</i>{{ screens[k].label }}
+        </button>
+      </template>
       <div class="side-title">Account</div>
-      <button class="side-btn" @click="current = 'login'"><i>⏻</i>Sign out</button>
+      <button class="side-btn" @click="signOut"><i>⏻</i>Sign out</button>
     </aside>
     <div class="main">
       <header class="topbar">
