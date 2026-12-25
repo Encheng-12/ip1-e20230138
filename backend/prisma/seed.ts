@@ -77,6 +77,31 @@ async function main() {
     },
   });
 
+  const existingIssue = await prisma.issue.findFirst({
+    where: { roomId: 1, tenantId: tenant.id, title: 'Leaking kitchen sink' },
+  });
+  if (existingIssue) {
+    await prisma.issue.update({
+      where: { id: existingIssue.id },
+      data: {
+        category: 'PLUMBING',
+        description: 'The kitchen sink has been leaking slowly since this morning.',
+        status: 'OPEN',
+      },
+    });
+  } else {
+    await prisma.issue.create({
+      data: {
+        roomId: 1,
+        tenantId: tenant.id,
+        title: 'Leaking kitchen sink',
+        category: 'PLUMBING',
+        description: 'The kitchen sink has been leaking slowly since this morning.',
+        status: 'OPEN',
+      },
+    });
+  }
+
   await prisma.$queryRaw`
     SELECT setval(
       pg_get_serial_sequence('"Room"', 'id'),

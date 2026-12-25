@@ -24,3 +24,7 @@
 
 - 2026-11-12: Vue Router with createWebHistory and a catch-all
   404 route.
+
+- 2026-12-25: Prisma relations use User -> Room/ Rental/Issue, Room ->
+  Rental/Issue, and Rental -> Invoice. A landlord owns rooms; a tenant
+  creates rentals and issues; approved rentals contain invoices.
